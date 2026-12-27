@@ -1,0 +1,14 @@
+# 构建产物与本地参考，不随仓库发布（.wotmod 走 Release 附件）
+dist/
+release/
+
+# 基线包与解包内容：含 WG 客户端原文件，不要提交
+baseline/
+
+# 本地测试数据
+data/
+
+# Python
+__pycache__/
+*.pyc
+!res/scripts/client/gui/mods/*.pyc

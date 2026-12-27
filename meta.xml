@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <id>zero_crew_marker</id>
+    <name>Zero Crew Marker</name>
+    <description>零历练乘员高亮：车库乘员栏、乘员提示卡、兵营/乘员详情等界面给零历练乘员的金色边框（不改动乘员名字）</description>
+    <version>1.27.0</version>
+    <author>zzs007</author>
+</root>
