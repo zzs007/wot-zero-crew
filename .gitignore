@@ -8,6 +8,10 @@ baseline/
 # 本地测试数据
 data/
 
+# 杂项日志（输入法等外部程序写入）
+*.log
+debug.log
+
 # Python
 __pycache__/
 *.pyc

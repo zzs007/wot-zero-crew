@@ -45,6 +45,7 @@ HTML_INJECT = [
     PRODUCTION + 'lobby/crew/MemberChangeView/MemberChangeView.html',
     PRODUCTION + 'lobby/crew/MentorAssigmentView/MentorAssigmentView.html',
     PRODUCTION + 'lobby/crew/QuickTrainingView/QuickTrainingView.html',
+    PRODUCTION + 'lobby/crew/SkillsTrainingView/SkillsTrainingView.html',
     PRODUCTION + 'lobby/crew/TankChangeView/TankChangeView.html',
     PRODUCTION + 'lobby/crew/TankmanContainerView/TankmanContainerView.html',
     PRODUCTION + 'lobby/crew/dialogs/MentorAssignmentDialog/MentorAssignmentDialog.html',
@@ -61,6 +62,32 @@ DROP_BASELINE_NAMES = (
     'zero_crew_barracks.js',
     'zero_crew_probe.js',
 )
+
+# 对基线 bundle 的定点替换：给档案页的每个技能格补一个稳定类名，
+# 这样 CSS 才能统一强化「主要专业 / 额外专业」两组卡片（原类名带哈希，不可预知）
+JS_PATCH = {
+    'res/gui/gameface/_dist/production/lobby/crew/TankmanContainerView/'
+    'TankmanContainerView.js': [
+        ('m&&(h?"zeroCrewDetailSkill zeroCrewDetailSkillBonus":"zeroCrewDetailSkill")',
+         'm&&(h?"zeroCrewDetailSkill zeroCrewDetailSkillBonus":"zeroCrewDetailSkill"),'
+         '"zcPerkTile",h?"zcPerkTileBonus":"zcPerkTileMain"'),
+    ],
+    # 「主要专业 / 额外专业」整页（SkillsTrainingWindow）：左侧乘员卡片不渲染名字，
+    # 运行时脚本按文本判定无效，只能在渲染时直接读 fullName 里的不可见标记
+    'res/gui/gameface/_dist/production/lobby/crew/SkillsTrainingView/'
+    'SkillsTrainingView.js': [
+        ('p()(ut.base,n&&ut.base__disabled,ut[`base__${s}`])',
+         'p()(ut.base,n&&ut.base__disabled,ut[`base__${s}`],'
+         '(window.__zcDetailCard&&window.__zcDetailCard(t))||"")'),
+        # 左侧卡片里的 24x24 小技能图标：让组件把技能的 isZero 透出来并挂金框类
+        ('E=({size:e,isIrrelevant:t,efficiencyState:n,type:a,iconName:o,name:E,'
+         'skillState:f,battleBooster:p,className:v})=>',
+         'E=({size:e,isIrrelevant:t,efficiencyState:n,type:a,iconName:o,name:E,'
+         'skillState:f,battleBooster:p,className:v,isZero:zcIsZero})=>'),
+        ('className:g.Z.background',
+         'className:r()(g.Z.background,zcIsZero&&"zeroCrewDetailSkillMiniBg")'),
+    ],
+}
 
 # 对基线 css 的定点替换（只删掉呼吸动画那一行，金框配色/阴影全部保留，
 # 车库乘员栏金框、车库弹出卡技能格金框要“醒目不闪”）
@@ -164,12 +191,15 @@ def main():
                     continue
                 if member in HTML_INJECT:
                     continue
-                if member in CSS_PATCH:
+                for patches, label in ((CSS_PATCH, 'css'), (JS_PATCH, 'bundle')):
+                    if member not in patches:
+                        continue
                     text = data.decode('utf-8')
-                    for old, new in CSS_PATCH[member]:
-                        if text.count(old) != 1:
-                            raise RuntimeError('%s 里 %r 命中 %d 次（应为 1 次），基线可能已变'
-                                               % (member, old.strip(), text.count(old)))
+                    for old, new in patches[member]:
+                        hits = text.count(old)
+                        if hits != 1:
+                            raise RuntimeError('%s %s 里 %r 命中 %d 次（应为 1 次），基线可能已变'
+                                               % (label, member, old.strip(), hits))
                         text = text.replace(old, new)
                     data = text.encode('utf-8')
                 expected[member] = data
@@ -178,6 +208,23 @@ def main():
                 with open(dst, 'wb') as f:
                     f.write(data)
                 carried.append(member)
+
+        # JS_PATCH 里有些页面基线包里本来就没有（1.25.0 没覆盖过），
+        # 这种直接从客户端读原版再打补丁
+        missing = [m for m in JS_PATCH if m not in carried and m not in regenerated]
+        for rel in missing:
+            text = readClientFile(args.client, rel).decode('utf-8')
+            for old, new in JS_PATCH[rel]:
+                hits = text.count(old)
+                if hits != 1:
+                    raise RuntimeError('bundle %s 里 %r 命中 %d 次（应为 1 次），基线可能已变'
+                                       % (rel, old.strip(), hits))
+                text = text.replace(old, new)
+            dst = os.path.join(staging, rel.replace('/', os.sep))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, 'wb') as f:
+                f.write(text.encode('utf-8'))
+            regenerated.append(rel)
 
         # 合并后的运行时脚本
         dst = os.path.join(staging, RUNTIME_REL.replace('/', os.sep))

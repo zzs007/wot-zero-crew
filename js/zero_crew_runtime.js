@@ -194,11 +194,29 @@
     /* 一条规则一个类，类的语义和取值与 1.25.0 完全一致（这些类名写死在 bundle 补丁里）。
        金色 #ffd24a；列表/卡片的容器会裁掉向外扩散的阴影，所以金环画在内侧。 */
     var STYLE_TEXT = [
-        /* 乘员详情页：左侧乘员卡片 */
+        /* 乘员详情页：左侧乘员卡片。弹窗（主要专业/额外专业说明）打开时整页会压一层
+           半透明黑，内侧金框会被压暗，所以描边加厚、内发光提亮，保证两页看起来一致 */
         '.zeroCrewDetailCard {',
-        '  box-shadow: inset 0 0 0 0.3rem #ffd24a,',
-        '              inset 0 0 1.6rem 0.3rem rgba(255, 185, 45, 0.85),',
-        '              0 0 0.8rem 0.1rem rgba(255, 196, 60, 0.8);',
+        '  box-shadow: inset 0 0 0 0.45rem #ffd24a,',
+        '              inset 0 0 2rem 0.4rem rgba(255, 195, 60, 1),',
+        '              inset 0 0 4rem 0.6rem rgba(255, 170, 30, 0.55),',
+        '              0 0 1.2rem 0.2rem rgba(255, 196, 60, 0.9);',
+        '}',
+        /* 档案页技能卡片强化：类名由 bundle 补丁给出（build.py 的 JS_PATCH）。
+           所有格子统一加深底 + 内描边 + 轻投影，让卡片从深色背景里立起来 */
+        '.zcPerkTile {',
+        '  border-radius: 0.4rem;',
+        '  background-color: rgba(18, 20, 24, 0.55);',
+        '  box-shadow: inset 0 0 0.1rem rgba(255, 240, 205, 0.30),',
+        '              0 0 0.6rem 0.1rem rgba(0, 0, 0, 0.75) !important;',
+        '}',
+        /* 主要专业特长：中性银灰描边（金色只保留给零历练格，不能抢语义） */
+        '.zcPerkTileMain {',
+        '  border-color: rgba(205, 216, 232, 0.62) !important;',
+        '}',
+        /* 额外专业（附加特长）：冷青描边，和主要专业区分开，也不抢零历练的金色 */
+        '.zcPerkTileBonus {',
+        '  border-color: rgba(120, 198, 255, 0.70) !important;',
         '}',
         /* 技能格：本身带 1rem 半透明灰边框，改成金色并在外侧补一圈亮环 */
         '.zeroCrewDetailSkill {',
@@ -207,12 +225,12 @@
         '  box-shadow: 0 0 1.2rem 0.1rem rgba(255, 185, 45, 0.75),',
         '              inset 0 0 1rem 0.1rem rgba(255, 185, 45, 0.45) !important;',
         '}',
-        /* 附加特长格：按需求不加框。乘员详情页的 bundle 会给附加格同时挂
-           zeroCrewDetailSkill 和本类，这里把上一个规则描出的金框抵消掉 */
+        /* 附加特长格：按需求不描金框。即使是零历练技能，也只保留冷青强调色，
+           所以这里把上一条规则的金色边框/阴影换成和额外专业一致的一套 */
         '.zeroCrewDetailSkillBonus {',
-        '  border-width: 0 !important;',
-        '  border-color: transparent !important;',
-        '  box-shadow: none !important;',
+        '  border-color: rgba(120, 198, 255, 0.70) !important;',
+        '  box-shadow: inset 0 0 0.1rem rgba(190, 230, 255, 0.30),',
+        '              0 0 0.6rem 0.1rem rgba(0, 0, 0, 0.75) !important;',
         '}',
         /* 卡片里 24x24 的小技能图标：图标框本身是半透明灰边框 */
         '.zeroCrewDetailSkillMiniBg {',
